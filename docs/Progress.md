@@ -691,3 +691,17 @@ sh scripts/build-dev.sh 退出 0，固定目录构建与本地 ad-hoc 签名成�
 实际检查：扫描1619个历史文件对象，常见私钥/GitHub Token/OpenAI Key/AWS Access Key模式未匹配；127个历史对象含本机用户目录路径。另发现本地提交中的不同作者邮箱，本轮没有改写或隐藏历史。候选公开源码扫描无上述密钥或个人绝对路径，README/开发文档相对链接有效，git check-ignore验证隐私/生成物排除且源码、共享scheme及最终宣传片仍保留，Git差异空白检查通过。生成不含.git的build/PublicSource/LaunchDock-source.zip，供新仓库首次发布。
 
 范围：仅文档和版本控制卫生，不改产品功能，未编译/运行完整测试、未重打DMG、未新增提交、未推送远程。旧提交和origin/main跟踪记录仍存在，不能通过.gitignore清除；若使用现有仓库发布，需要另行处理历史。干净源码包适合新建空仓库。检查不保证识别所有格式的秘密；已公开副本不会因本地清理而消失。
+
+## 快捷键可移除且默认不注册（2026-12-03）
+
+已实现：取消默认Option+Space注册，只有完整且有效的用户录制配置才会在启动时恢复。设置默认显示“快捷键：未设置（点击录制）”，新增“移除”按钮；移除时立即注销Carbon热键及事件处理器，清除按键码、修饰键和标签，重启保持未设置。保留已有手动录制配置；孤立旧标签、缺失或非法配置不注册快捷键。重复录制同一组合可成功，冲突时保留原配置；录制Esc取消后恢复原显示。快捷键服务显式传入设置控件，避免依赖NSApp.delegate类型。中英文README和安装说明同步默认关闭规则。
+
+实际验证：sh scripts/check-hotkey.sh退出0，使用独立UserDefaults域及真实Carbon注册，覆盖默认不注册、手动配置、重复设置、冲突保留、启动恢复、移除释放（另一个注册者可立即取得相同组合）、移除后重启不恢复、孤立标签与非法配置清理；录制按钮未设置显示和Esc取消也通过。sh scripts/build-dev.sh退出0，Debug编译及签名严格检查通过。已正常退出旧进程并打开新开发版；本轮未跑完整回归、未打DMG、未提交Git，设置按钮人工点击及真实组合键唤起仍待确认。测试不改变真实用户快捷键偏好。
+
+## 可选快捷键完整回归、Release打包与提交（2026-12-03）
+
+用户已确认本次快捷键功能真机手动测试通过。随后执行完整回归，结果全部通过：swift test共22项；swift run CoreChecks共6个场景（包含1000次确定性布局操作）；Debug构建；check-hotkey、check-folder-drag、check-hot-corner、check-wallpaper-no-permission；LAUNCHDOCK_CHECK_LIFECYCLE=1 check-fullscreen包含完整原生交互、设置窗口生命周期/层级、动画、文件夹、菜单和3次真实外部应用全屏Space循环，输出ALL NATIVE CHECKS PASSED。免录屏壁纸探针使用全新应用身份，screenRecordingGranted=false且hasContent=true。原生检查依次运行，使用隔离布局及偏好。
+
+sh scripts/package-release.sh退出0，生成Release arm64/x86_64通用DMG和ZIP，显示版本保持0.0.1-beta（数字版本0.0.1，build 2026111301）。最终DMG实际只读挂载验证包内App版本、双架构、严格签名、仅系统库依赖、二进制哈希、Applications链接及包含默认快捷键关闭说明的安装文档；ZIP实际解压后签名、架构、依赖与二进制哈希也通过。DMG镜像CRC、DMG/ZIP的SHA256均OK。DMG SHA256为fbad408fe402ba3443a7af634538cf30e6072e3f58d18a1a200fc8ed19ef6e96。
+
+交付dist/LaunchDock-0.0.1-beta-universal.dmg。签名身份只读检查确认Developer ID Application数量为0，因此保留ad-hoc签名、未公证状态，不宣称已获Apple发行签名。用户数据未重置；Intel未实际运行、多显示器及受保护视频仍不作为本轮新增验收结论。安装包依照.gitignore保留本地，不加入Git；提交代码、专项检查及文档，不推送远程。日志位于/tmp/launchdock-hotkey-release-*.log，包内实际验证报告位于build/ReleaseValidation/20261203/Mounted-Verification.json。

@@ -30,7 +30,7 @@ The current version is **0.0.1-beta**, ad-hoc signed and not yet notarized by Ap
 
 | Action | How |
 | --- | --- |
-| Show / hide the launcher | Press `Option + Space` by default, or click its Dock / menu bar icon |
+| Show / hide the launcher | Click its Dock / menu bar icon, or use a shortcut you have configured |
 | Configure a hot corner | Choose a corner in Settings → General; entering it toggles the launcher |
 | Launch an app | Click its icon or name, or search by name first |
 | Organize apps | Drag icons directly; drop one app onto another to create a folder |
@@ -38,7 +38,7 @@ The current version is **0.0.1-beta**, ad-hoc signed and not yet notarized by Ap
 | Open settings | Use the button beside the search field, or right-click empty space and choose Settings |
 | Reveal an app in Finder | Right-click an app and choose Show in Finder |
 
-While searching, `Esc` clears the search first. After installing or removing apps, you can rescan in Settings → Apps. If you hide both the Dock and menu bar icons, keep a working shortcut or hot corner enabled.
+No global shortcut is registered by default. Record one in Settings → General, or choose Remove to unregister it. While searching, `Esc` clears the search first. After installing or removing apps, you can rescan in Settings → Apps. If you hide both the Dock and menu bar icons, keep a working shortcut or hot corner enabled.
 
 The current interface is primarily in Simplified Chinese; this English guide describes the same controls.
 

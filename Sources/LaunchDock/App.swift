@@ -141,7 +141,7 @@ final class OverlayWindow: NSPanel, NSDraggingDestination {
 @main struct LaunchDockApp: App {
     @NSApplicationDelegateAdaptor(AppCoordinator.self) var delegate
     var body: some Scene {
-        Settings { SettingsView(store: delegate.store, refreshHotCorners: { delegate.hotCorners.refresh() }, refreshVisibility: { delegate.applyVisibilityPreferences() }) }
+        Settings { SettingsView(store: delegate.store, hotkey: delegate.hotkey, refreshHotCorners: { delegate.hotCorners.refresh() }, refreshVisibility: { delegate.applyVisibilityPreferences() }) }
             .commands {
                 CommandGroup(replacing: .appSettings) {
                     Button("设置…") { delegate.settings() }.keyboardShortcut(",", modifiers: .command)
@@ -187,7 +187,7 @@ final class OverlayWindow: NSPanel, NSDraggingDestination {
         hotCorners.action = { [weak self] in self?.toggle() }
         hotCorners.refresh()
         hotkey.action = { [weak self] in self?.toggle() }
-        if hotkey.register(code: UInt32(UserDefaults.standard.object(forKey: "hotkeyCode") as? Int ?? 49), modifiers: UInt32(UserDefaults.standard.object(forKey: "hotkeyModifiers") as? Int ?? 2048)) != noErr { store.message = "Option+Space 注册失败；可使用 Dock 或菜单栏" }
+        if hotkey.restore() != noErr { store.message = "已设置的快捷键注册失败；可使用 Dock、菜单栏或触发角" }
         status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength); status.button?.image = NSImage(systemSymbolName: "square.grid.3x3", accessibilityDescription: "LaunchDock")
         let menu = NSMenu()
         for (title, selector) in [("显示/隐藏启动器", #selector(toggle)), ("设置…", #selector(settings)), ("退出", #selector(quit))] { let item = NSMenuItem(title: title, action: selector, keyEquivalent: ""); item.target = self; menu.addItem(item) }; status.menu = menu
@@ -268,7 +268,7 @@ final class OverlayWindow: NSPanel, NSDraggingDestination {
         if settingsWindow == nil {
             let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 588, height: 468), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             settings.title = "LaunchDock 设置"; settings.isReleasedWhenClosed = false
-            settings.contentView = NSHostingView(rootView: SettingsView(store: store, refreshHotCorners: { [weak self] in self?.hotCorners.refresh() }, refreshVisibility: { [weak self] in self?.applyVisibilityPreferences() }))
+            settings.contentView = NSHostingView(rootView: SettingsView(store: store, hotkey: hotkey, refreshHotCorners: { [weak self] in self?.hotCorners.refresh() }, refreshVisibility: { [weak self] in self?.applyVisibilityPreferences() }))
             settings.center(); settingsWindow = settings
         }
         NSApp.activate(); settingsWindow?.makeKeyAndOrderFront(nil)
@@ -321,9 +321,10 @@ final class OverlayWindow: NSPanel, NSDraggingDestination {
 }
 struct SettingsView: View {
     @ObservedObject var store: LauncherStore
+    var hotkey: HotKeyService
     var refreshHotCorners: () -> Void = {}
     var refreshVisibility: () -> Void = {}
-    @AppStorage("hotkeyLabel") var hotkeyLabel = "⌥Space"
+    @AppStorage("hotkeyLabel") var hotkeyLabel = ""
     @AppStorage("hideMenuBarIcon") var hideMenuBarIcon = false
     @AppStorage("hideDockIcon") var hideDockIcon = false
     @AppStorage("iconSize") var iconSize = 128
@@ -339,7 +340,11 @@ struct SettingsView: View {
                     do { if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }; loginStatus = SMAppService.mainApp.status } catch { store.message = "登录启动设置失败：\(error.localizedDescription)" }
                 }))
                 if loginStatus == .requiresApproval { Button("打开登录项设置") { SMAppService.openSystemSettingsLoginItems() } }
-                ShortcutRecorder(label: $hotkeyLabel) { store.message = $0 }
+                HStack {
+                    ShortcutRecorder(label: $hotkeyLabel, service: hotkey) { store.message = $0 }
+                    Button("移除") { hotkey.clear(); hotkeyLabel = "" }
+                        .disabled(hotkeyLabel.isEmpty)
+                }
                 Text("若系统功能优先拦截，请更换组合键并测试。")
                 HotCornerSettings(refresh: refreshHotCorners)
                 Picker("图标大小", selection: $iconSize) { Text("小").tag(112); Text("标准").tag(128); Text("大").tag(144) }

@@ -18,6 +18,7 @@ swift test
 swift run CoreChecks
 sh scripts/check-folder-drag.sh
 sh scripts/check-hot-corner.sh
+sh scripts/check-hotkey.sh
 sh scripts/check-wallpaper-no-permission.sh
 LAUNCHDOCK_CHECK_LIFECYCLE=1 sh scripts/check-fullscreen.sh
 ```
