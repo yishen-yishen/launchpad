@@ -28,11 +28,25 @@ public actor CatalogService {
         func allowed(_ url: URL) -> Bool { roots.contains { url.path == $0.path || url.path.hasPrefix($0.path + "/") } }
         func walk(_ url: URL, group: URL? = nil) throws {
             try Task.checkCancellation()
-            let url = url.resolvingSymlinksInPath().standardizedFileURL
-            guard !Self.isExcludedApplicationPath(url.path), allowed(url), visited.insert(url.path).inserted else { return }
+            let entry = url.standardizedFileURL
+            guard !entry.lastPathComponent.hasPrefix(".") else { return }
+            let url = entry.resolvingSymlinksInPath().standardizedFileURL
+            // Safari can be an application link into a separate system volume.
+            // Admit only .app entries reached inside a scan root; arbitrary
+            // directory links must not expand the recursive scan boundary.
+            let linkedApplication = allowed(entry) && entry.pathExtension.lowercased() == "app" && url.pathExtension.lowercased() == "app"
+            guard !Self.isExcludedApplicationPath(entry.path), !Self.isExcludedApplicationPath(url.path),
+                  allowed(url) || linkedApplication, !visited.contains(url.path) else { return }
             do {
                 let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isHiddenKey, .fileResourceIdentifierKey, .volumeIdentifierKey])
                 guard values.isDirectory == true, values.isHidden != true else { return }
+                if entry.path != url.path {
+                    let link = try entry.resourceValues(forKeys: [.isHiddenKey, .isSymbolicLinkKey])
+                    // The system marks its Safari link hidden, but its actual
+                    // application bundle is visible. Do not admit hidden folders.
+                    guard link.isHidden != true || (linkedApplication && link.isSymbolicLink == true) else { return }
+                }
+                visited.insert(url.path)
                 if url.pathExtension.lowercased() == "app" {
                     guard let bundle = Bundle(url: url), bundle.object(forInfoDictionaryKey: "CFBundlePackageType") as? String == "APPL",
                           (bundle.object(forInfoDictionaryKey: "LSBackgroundOnly") as? NSNumber)?.boolValue != true,
@@ -51,7 +65,7 @@ public actor CatalogService {
                     found.append(record)
                     return
                 }
-                for child in try fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles]) { try walk(child, group: group ?? (child.pathExtension.lowercased() == "app" ? nil : child)) }
+                for child in try fm.contentsOfDirectory(at: url, includingPropertiesForKeys: nil, options: []) { try walk(child, group: group ?? (child.pathExtension.lowercased() == "app" ? nil : child)) }
             } catch is CancellationError { throw CancellationError() }
             catch { failures.append(url.path) }
         }

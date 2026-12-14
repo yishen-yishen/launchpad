@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import Darwin
 @testable import LaunchDockCore
 
 @Test func movingAndFolderDissolution() throws {
@@ -321,4 +322,56 @@ import Foundation
     for panel in [small, medium, large, tall] {
         #expect(GridGeometry(width: 1120, height: panel.height, cellWidth: 160, cellHeight: 180, maxRows: panel.rows).capacity == panel.capacity)
     }
+}
+
+@Test func linkedApplicationsOutsideScanRootsAreDiscoveredWithoutFollowingDirectoryLinks() async throws {
+    let fm = FileManager.default
+    let temporary = fm.temporaryDirectory.appendingPathComponent("LinkedApplications-\(UUID())")
+    defer { try? fm.removeItem(at: temporary) }
+    let root = temporary.appendingPathComponent("Applications")
+    let external = temporary.appendingPathComponent("SystemVolume")
+    try fm.createDirectory(at: root, withIntermediateDirectories: true)
+    func bundle(_ name: String, id: String) throws -> URL {
+        let app = external.appendingPathComponent(name+".app")
+        let contents = app.appendingPathComponent("Contents")
+        try fm.createDirectory(at: contents, withIntermediateDirectories: true)
+        try PropertyListSerialization.data(fromPropertyList: ["CFBundlePackageType":"APPL", "CFBundleIdentifier":id, "CFBundleName":name], format: .xml, options: 0).write(to: contents.appendingPathComponent("Info.plist"))
+        return app
+    }
+    let safari = try bundle("LinkedBrowser", id: "test.linked.browser")
+    _ = try bundle("InternalHelper", id: "test.unlisted.helper")
+    let firstLink = root.appendingPathComponent("Browser.app"), secondLink = root.appendingPathComponent("Browser copy.app")
+    try fm.createSymbolicLink(at: firstLink, withDestinationURL: safari)
+    try fm.createSymbolicLink(at: secondLink, withDestinationURL: safari)
+    #expect(lchflags(firstLink.path, UInt32(UF_HIDDEN)) == 0)
+    #expect(lchflags(secondLink.path, UInt32(UF_HIDDEN)) == 0)
+    #expect(try firstLink.resourceValues(forKeys: [.isHiddenKey]).isHidden == true)
+    let hiddenRegular = root.appendingPathComponent("HiddenRegular.app")
+    try fm.copyItem(at: safari, to: hiddenRegular)
+    #expect(lchflags(hiddenRegular.path, UInt32(UF_HIDDEN)) == 0)
+    try fm.createSymbolicLink(at: root.appendingPathComponent(".HiddenLink.app"), withDestinationURL: safari)
+    try fm.createSymbolicLink(at: root.appendingPathComponent("ExternalDirectory"), withDestinationURL: external)
+    try fm.createSymbolicLink(at: root.appendingPathComponent("NotAnApplication.app"), withDestinationURL: external)
+    let service = CatalogService(roots: [root])
+    let first = try await service.scan(previous: [])
+    #expect(first.records.count == 1)
+    #expect(first.records.first?.bundleID == "test.linked.browser")
+    #expect(first.records.first?.path == safari.resolvingSymlinksInPath().path)
+    try fm.removeItem(at: firstLink)
+    let second = try await service.scan(previous: first.records)
+    #expect(second.records.count == 1 && second.records.first?.id == first.records.first?.id)
+    try fm.removeItem(at: secondLink)
+    let removed = try await service.scan(previous: second.records)
+    #expect(removed.records.isEmpty)
+    #expect(fm.fileExists(atPath: safari.path))
+}
+
+@Test func realScanFindsInstalledSafariThroughApplicationLink() async throws {
+    let installed = URL(fileURLWithPath: "/Applications/Safari.app")
+    guard FileManager.default.fileExists(atPath: installed.path), Bundle(url: installed)?.bundleIdentifier == "com.apple.Safari" else { return }
+    let result = try await CatalogService().scan(previous: [])
+    let matches = result.records.filter { $0.bundleID == "com.apple.Safari" }
+    #expect(matches.count == 1)
+    #expect(matches.first?.path == installed.resolvingSymlinksInPath().path)
+    if let safari = matches.first { #expect(SearchIndex(records: result.records).search("Safari", order: result.records.map(\.id)).contains(safari.id)) }
 }

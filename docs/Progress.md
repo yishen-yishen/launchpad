@@ -705,3 +705,17 @@ sh scripts/build-dev.sh 退出 0，固定目录构建与本地 ad-hoc 签名成�
 sh scripts/package-release.sh退出0，生成Release arm64/x86_64通用DMG和ZIP，显示版本保持0.0.1-beta（数字版本0.0.1，build 2026111301）。最终DMG实际只读挂载验证包内App版本、双架构、严格签名、仅系统库依赖、二进制哈希、Applications链接及包含默认快捷键关闭说明的安装文档；ZIP实际解压后签名、架构、依赖与二进制哈希也通过。DMG镜像CRC、DMG/ZIP的SHA256均OK。DMG SHA256为fbad408fe402ba3443a7af634538cf30e6072e3f58d18a1a200fc8ed19ef6e96。
 
 交付dist/LaunchDock-0.0.1-beta-universal.dmg。签名身份只读检查确认Developer ID Application数量为0，因此保留ad-hoc签名、未公证状态，不宣称已获Apple发行签名。用户数据未重置；Intel未实际运行、多显示器及受保护视频仍不作为本轮新增验收结论。安装包依照.gitignore保留本地，不加入Git；提交代码、专项检查及文档，不推送远程。日志位于/tmp/launchdock-hotkey-release-*.log，包内实际验证报告位于build/ReleaseValidation/20261203/Mounted-Verification.json。
+
+## Safari应用链接漏扫修复（2026-12-14）
+
+原因：本机/Applications/Safari.app是系统标记为隐藏的符号链接，目标位于/System/Volumes/Preboot/Cryptexes/App/System/Applications/Safari.app。原枚举使用skipsHiddenFiles，首先跳过该链接；即使枚举到，解析后的路径也会被扫描根边界再次拒绝。
+
+已实现：目录枚举交由扫描器逐项判断隐藏状态，允许从标准/指定扫描根内直接发现的.app链接指向根外有效、可见应用包，并按真实路径去重。隐藏的普通应用、点开头条目、根外目录链接及CoreServices排除规则仍有效，不新增整个Cryptex目录为扫描根。跳过条目不占用有效目录去重标记，避免隐藏链接遮蔽正常目录。
+
+实际验证：隔离目录复现旧逻辑漏扫；新增隐藏应用链接、重复别名、稳定ID、删除链接后移除、隐藏普通包、点文件及目录边界检查，并新增真实Safari扫描/搜索测试。最终swift test共24项全部通过，CoreChecks共6个场景（含1000次布局操作）通过，sh scripts/build-dev.sh编译及签名严格校验通过。正常退出旧App并启动修复版后，只读检查运行中App写入的catalog确认1个Safari条目，layout中Safari位于根页面且未隐藏。未实际启动Safari浏览器，未跑完整原生回归、未打DMG、未提交Git；用户其他排列和偏好保留。
+
+## Safari扫描修复打包与本地提交（2026-12-14）
+
+sh scripts/package-release.sh退出0，生成包含Safari应用链接识别修复的Release通用DMG及ZIP；显示版本保持0.0.1-beta，数字版本0.0.1、build 2026111301。DMG镜像CRC验证有效；实际只读挂载后包内App版本、arm64/x86_64双架构、严格签名、仅系统库依赖、二进制哈希、Applications链接和安装说明均通过。ZIP实际解压后签名、架构、依赖与二进制哈希通过，DMG/ZIP的SHA256校验均OK。DMG SHA256为4452cb0b00b8a3218c36294fa26e8d28856dc7dd92bd865435e00f46e4aa157f。
+
+本轮沿用本次修复已通过的24项单元测试、6个核心场景及Debug构建结果，没有重跑完整原生回归。安装包仍为ad-hoc签名、未公证，未新增Intel真机结论。发行产物依.gitignore保留本地，仅提交代码、测试及进度文档，不推送远程。交付dist/LaunchDock-0.0.1-beta-universal.dmg；验证报告位于build/ReleaseValidation/20261214/Mounted-Verification.json，打包日志位于/tmp/launchdock-safari-package.log。
