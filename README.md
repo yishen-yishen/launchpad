@@ -6,6 +6,8 @@
 
 LaunchDock 是一款原生 macOS 应用启动器。用熟悉的图标网格浏览应用，输入名称快速搜索，直接拖拽整理自己的常用工具。
 
+[运行截图](#运行截图) · [介绍视频](#介绍视频) · [安装](#安装) · [开发与构建](#开发与构建)
+
 ## 主要功能
 
 - **快速打开**：通过 Dock、菜单栏、快捷键或触发角唤起启动器。
@@ -15,6 +17,27 @@ LaunchDock 是一款原生 macOS 应用启动器。用熟悉的图标网格浏�
 - **整页翻页**：支持滚轮、触控板、空白区域横向拖动及底部分页圆点。
 - **融入桌面**：自动读取系统壁纸并模糊；支持调整图标大小、隐藏 Dock 或菜单栏图标，以及登录时启动。
 - **布局随你保存**：自动保存排列，支持布局导入、导出与撤销最近整理。
+
+## 运行截图
+
+**应用主页面**：常用应用集中展示，点击图标或名称即可启动。背景支持读取系统壁纸并模糊。
+
+![LaunchDock 主页面，展示 Safari、App Store 等应用](media/screenshots/launcher.png)
+
+| 按名称搜索 | 用文件夹归类 |
+| --- | --- |
+| ![输入 Safari 后筛选出 Safari 应用](media/screenshots/search.png) | ![打开日常工具文件夹，展示日历、备忘录与提醒事项](media/screenshots/folder.png) |
+| 输入名称即可缩小范围，例如搜索 `Safari`。 | 将应用拖到一起创建文件夹；打开后点击顶部名称可改名，点击外部空白处关闭。 |
+
+以上为当前原生界面的实际运行截图，使用独立演示排列和专用背景，不包含个人桌面或私人窗口。
+
+## 介绍视频
+
+点击封面打开此前制作的介绍视频，了解搜索、启动和拖拽整理：
+
+[![观看 LaunchDock 介绍视频](media/screenshots/promo-preview.png)](media/LaunchDock-Promo-1080p.mp4)
+
+[观看或下载视频（MP4，28 秒，1920×1080，中文字幕）](media/LaunchDock-Promo-1080p.mp4)。视频展示早期版本，当前交互细节以本页说明和运行截图为准。
 
 ## 安装
 
@@ -52,4 +75,25 @@ LaunchDock 无需账号，不包含联网服务或遥测。应用扫描、搜索
 
 作者：[yishen@mdashen.com](mailto:yishen@mdashen.com)
 
-开发与本地构建说明见 [Development](docs/Development.md)。
+## 开发与构建
+
+LaunchDock 使用 **Swift 6、SwiftUI 和 AppKit**，最低部署目标为 macOS 26.0，无外部包依赖。开发需要安装 Xcode 的 Mac，可直接打开 `LaunchDock.xcodeproj` 并选择共享的 `LaunchDock` scheme。
+
+- `Sources/LaunchDockCore/`：布局引擎、应用扫描、搜索与版本化持久化。
+- `Sources/LaunchDock/`：原生界面、系统集成和应用启动。
+- `Tests/` 与 `NativeChecks/`：核心单元测试及原生交互检查。
+
+```sh
+# 构建并运行本地开发版
+sh scripts/build-dev.sh
+open build/Development/LaunchDock.app
+
+# 运行核心测试
+swift test
+swift run CoreChecks
+
+# 构建通用 App、DMG 和 ZIP
+sh scripts/package-release.sh
+```
+
+安装产物输出到 `dist/`，不需要提交到源码仓库，可作为 GitHub Release 附件发布。完整原生回归命令、测试窗口说明及构建细节见 [Development](docs/Development.md)；公开源码前的历史检查见 [Publishing](docs/Publishing.md)。

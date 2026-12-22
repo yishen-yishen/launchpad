@@ -719,3 +719,9 @@ sh scripts/package-release.sh退出0，生成Release arm64/x86_64通用DMG和ZIP
 sh scripts/package-release.sh退出0，生成包含Safari应用链接识别修复的Release通用DMG及ZIP；显示版本保持0.0.1-beta，数字版本0.0.1、build 2026111301。DMG镜像CRC验证有效；实际只读挂载后包内App版本、arm64/x86_64双架构、严格签名、仅系统库依赖、二进制哈希、Applications链接和安装说明均通过。ZIP实际解压后签名、架构、依赖与二进制哈希通过，DMG/ZIP的SHA256校验均OK。DMG SHA256为4452cb0b00b8a3218c36294fa26e8d28856dc7dd92bd865435e00f46e4aa157f。
 
 本轮沿用本次修复已通过的24项单元测试、6个核心场景及Debug构建结果，没有重跑完整原生回归。安装包仍为ad-hoc签名、未公证，未新增Intel真机结论。发行产物依.gitignore保留本地，仅提交代码、测试及进度文档，不推送远程。交付dist/LaunchDock-0.0.1-beta-universal.dmg；验证报告位于build/ReleaseValidation/20261214/Mounted-Verification.json，打包日志位于/tmp/launchdock-safari-package.log。
+
+## README功能展示、运行截图与视频入口（2026-12-22）
+
+已实现：中英文README保持一致的“用户功能 → 运行截图 → 介绍视频 → 安装/使用/隐私/反馈 → 开发与构建”结构。新增主页面、Safari搜索和文件夹3张真实运行截图及说明，媒体位于media/screenshots/。截图由当前原生LauncherView与实际扫描的系统应用运行生成，使用独立临时布局和专用背景，不读取或改动用户排列、不拍摄其他窗口。此前制作的28秒介绍视频以封面图片及可点击MP4链接接入，两种语言都标明它展示早期版本。开发段补充Swift 6/SwiftUI/AppKit、源码目录、构建/测试/打包命令及详细文档入口。
+
+实际检查：逐张查看3张运行截图和视频封面；检查两份README本地链接与锚点、媒体路径一致、开发内容位于用户内容之后。截图为1280×800，封面为1920×1080；清理EXIF/文本元数据并逐块确认PNG压缩像素流不变。介绍视频SHA256与原有校验记录一致，未重新生成视频。Git差异空白检查通过，新增图片未被.gitignore排除。现有开发模块因SDK更新不兼容，截图辅助程序在独立忽略目录重新编译核心和界面，未替换产品App。没有修改产品源码、跑完整回归、重启用户App、打包DMG、提交或推送Git；实际GitHub页面渲染与视频站内播放未联网验证，README提供封面点击和下载入口。
